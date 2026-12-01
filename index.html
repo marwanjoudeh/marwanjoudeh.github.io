@@ -70,15 +70,36 @@ footer a{color:var(--gold);text-decoration:none;font-size:clamp(20px,3vw,32px);f
 footer p{color:var(--mut);margin-top:26px;font-size:14px;max-width:60ch}
 @media(max-width:820px){.top{grid-template-columns:1fr;gap:28px}.sl{width:78%}.nav{width:44px;height:44px;margin-top:-22px}}
 @media(prefers-reduced-motion:reduce){.ln>span{animation-duration:.01s}.ph{animation:none}.sw{animation:none}}
+
+/* live reports section */
+.live{position:relative;min-height:80vh;display:flex;align-items:center;border-top:1px solid var(--line);overflow:hidden;margin-top:40px}
+.live canvas{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair}
+.live::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:radial-gradient(60% 55% at 28% 50%,rgba(13,19,33,.94) 25%,rgba(13,19,33,0) 100%)}
+.live .wrap{position:relative;z-index:2;pointer-events:none}
+.live h2{max-width:11ch;font-size:clamp(40px,7vw,96px)}
+.live p{color:var(--mut);max-width:34ch;font-size:19px}
+
+/* admin dock + edit mode */
+#admin-dock{position:fixed;left:16px;bottom:16px;z-index:999;display:flex;flex-direction:column;align-items:flex-start;gap:10px;font-family:"Hanken Grotesk",sans-serif}
+.admin-toggle{font-size:12px;color:var(--mut);background:rgba(21,28,47,.8);border:1px solid var(--line);border-radius:20px;padding:6px 14px;cursor:pointer;backdrop-filter:blur(6px);transition:color .25s,border-color .25s}
+.admin-toggle:hover{color:var(--gold);border-color:var(--gold)}
+.admin-panel{display:none;flex-direction:column;gap:10px;background:rgba(21,28,47,.95);border:1px solid var(--line);border-radius:12px;padding:14px;width:260px;box-shadow:0 20px 60px -20px rgba(0,0,0,.8)}
+.admin-panel.open{display:flex}
+.admin-row{font-size:13px;color:var(--mut)}
+.admin-save{background:var(--gold);color:#17120a;border:0;border-radius:8px;padding:9px;font:600 14px "Hanken Grotesk",sans-serif;cursor:pointer}
+.admin-save:disabled{opacity:.5;cursor:default}
+.admin-status{font-size:12px;color:var(--mut);min-height:16px}
+body.edit-mode [data-key]{outline:1px dashed rgba(242,200,17,.55);outline-offset:3px;border-radius:4px;cursor:text}
+body.edit-mode [data-key]:focus{outline:2px solid var(--gold)}
 </style>
 </head>
 <body>
 
-<header class="hero">
+<header class="hero" id="sec-hero" data-sec-id="hero">
   <canvas id="net" aria-hidden="true"></canvas>
   <div class="wrap">
     <h1><span class="ln"><span>Marwan</span></span><span class="ln"><span style="--d:.12s">Joudeh</span></span></h1>
-    <p class="lead ln"><span style="--d:.4s">Data analyst. I build the large reports, data models and automations that teams use every day.</span></p>
+    <p class="lead ln"><span style="--d:.4s" data-key="hero.lead">Data analyst. I build the large reports, data models and automations that teams use every day.</span></p>
     <div class="meta ln"><span style="--d:.55s;display:flex;flex-wrap:wrap;gap:12px 34px">
       <span>Based in Damascus, working with Faster Rent a Car in the UAE</span>
       <a href="mailto:marwan.joudeh.mj@gmail.com">marwan.joudeh.mj@gmail.com</a>
@@ -89,13 +110,23 @@ footer p{color:var(--mut);margin-top:26px;font-size:14px;max-width:60ch}
 
 <main class="wrap" id="projects"></main>
 
-<footer>
+<section class="live" id="live" data-sec-id="live" aria-label="Interactive animated reports">
+  <canvas aria-hidden="true"></canvas>
+  <div class="wrap">
+    <h2>Reports that react to you.</h2>
+    <p>Hover a chart and it answers: bars rise, the line bends, the donut spins. Click to shuffle every number.</p>
+  </div>
+</section>
+
+<footer data-sec-id="footer">
   <div class="wrap">
     <h2>Let’s work together.</h2>
     <a href="mailto:marwan.joudeh.mj@gmail.com">marwan.joudeh.mj@gmail.com</a>
     <p>Screenshots are anonymized. Company and customer data is hidden or replaced with sample values.</p>
   </div>
 </footer>
+
+<div id="admin-dock"></div>
 
 <script>
 /* ===== 1. EDIT HERE: projects and screenshots =====
@@ -127,9 +158,9 @@ const PROJECTS = [
 /* ===== 2. Build the page ===== */
 const esc = s => s.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 document.getElementById('projects').innerHTML = PROJECTS.map((p, k) => `
-<section class="proj" data-k="${k}">
+<section class="proj" data-k="${k}" id="proj-${k}" data-sec-id="proj-${k}">
   <div class="top">
-    <div><h2>${esc(p.title)}</h2><p>${esc(p.text)}</p><p class="tools">${esc(p.tools)}</p></div>
+    <div><h2 data-key="proj.${k}.title">${esc(p.title)}</h2><p data-key="proj.${k}.text">${esc(p.text)}</p><p class="tools" data-key="proj.${k}.tools">${esc(p.tools)}</p></div>
     <dl>${p.facts.map(f => `<dt>${esc(f[0])}</dt><dd>${esc(f[1])}</dd>`).join('')}</dl>
   </div>
   <div class="stage" tabindex="0" role="group" aria-roledescription="carousel" aria-label="${esc(p.title)} screenshots">
@@ -276,6 +307,295 @@ document.querySelectorAll('.proj').forEach(sec => {
   cv.parentElement.addEventListener('pointermove', e => { const r = cv.getBoundingClientRect(); mx = e.clientX - r.left; my = e.clientY - r.top; });
   cv.parentElement.addEventListener('pointerleave', () => { mx = my = -999; });
   new IntersectionObserver(es => vis = es[0].isIntersecting).observe(cv);
+})();
+
+/* ===== 5. Live reports: charts that respond to exactly where the mouse is ===== */
+(() => {
+  const sec = document.getElementById('live'), cv = sec.querySelector('canvas'), cx = cv.getContext('2d');
+  const R = Math.random, rnd = (a, b) => a + R() * (b - a), cl = (v, a, b) => Math.max(a, Math.min(b, v));
+  const SLATE = [58, 71, 104], GOLD = [242, 200, 17], LINE = [38, 48, 74], FG = [232, 236, 245];
+  const PAL = [GOLD, [111, 134, 201], [58, 71, 104], [141, 152, 176], [38, 48, 74]];
+  const LABELS = ['Revenue', 'Fleet use', 'Bookings', 'Margin', 'Cost', 'Orders'];
+  const mix = (a, b, t) => `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * t))})`;
+  const TAU = Math.PI * 2, PAD = 14;
+  let W, H, tiles = [], mx = -999, my = -999, vis = false, t = 0, last = performance.now();
+
+  function mk(type, x, y, w, h) {
+    const n = type === 'bars' ? 7 + (R() * 4 | 0) : type === 'line' ? 12 : type === 'hbars' ? 4 : 5;
+    const v = Array.from({ length: n }, () => rnd(.3, .9)), pct = R() < .4;
+    return { type, x, y, w, h, n, v, tv: v.slice(), hs: v.map(() => 0), ht: v.map(() => 0), ph: rnd(0, 6.28), p: 0, pin: 0,
+      kick: 0, kickAt: 0, tick: rnd(0, 2), rot: rnd(0, 6.28), kv: rnd(900, 9000), kt: 0, kmul: 1,
+      lab: LABELS[R() * LABELS.length | 0], fmt: pct ? q => (q / 100).toFixed(1) + '%' : q => Math.round(q).toLocaleString('en-US') };
+  }
+  function size() {
+    const d = Math.min(devicePixelRatio || 1, 2);
+    W = sec.clientWidth; H = sec.clientHeight; cv.width = W * d; cv.height = H * d; cx.setTransform(d, 0, 0, d, 0, 0);
+    const types = ['bars', 'line', 'donut', 'kpi', 'hbars', 'bars', 'line', 'donut'];
+    tiles = []; let y = -30;
+    while (y < H) {
+      let x = -rnd(10, 90); const h = rnd(130, 175) | 0;
+      while (x < W) { const w = rnd(200, 280) | 0; const tl = mk(types[R() * types.length | 0], x, y, w, h); tl.kt = tl.kv; tiles.push(tl); x += w + 14; }
+      y += h + 14;
+    }
+  }
+
+  // decide what the mouse is doing to each value of a chart (targets), then ease toward them
+  function hover(tl, dt) {
+    const { w, h, n } = tl, lx = mx - tl.x, ly = my - tl.y, ins = lx > -8 && lx < w + 8 && ly > -8 && ly < h + 8;
+    tl.pin += ((ins ? 1 : 0) - tl.pin) * (1 - Math.exp(-dt * 7));
+    let hov = -1;
+    if (tl.type === 'donut' && ins) {
+      const sum = tl.v.reduce((s, q) => s + q, 0);
+      let a = ((Math.atan2(ly - h / 2, lx - w / 2) - tl.rot) % TAU + TAU) % TAU, acc = 0;
+      for (let i = 0; i < n; i++) { acc += tl.v[i] / sum * TAU; if (a <= acc) { hov = i; break; } }
+    }
+    for (let i = 0; i < n; i++) {
+      let tg = 0;
+      if (ins) {
+        if (tl.type === 'bars') { const bw = (w - PAD * 2) / n; tg = Math.exp(-((lx - (PAD + i * bw + bw / 2)) ** 2) / (2 * (bw * 1.1) ** 2)); }
+        else if (tl.type === 'hbars') { const rh = (h - PAD * 2) / n; tg = Math.exp(-((ly - (PAD + i * rh + rh / 2)) ** 2) / (2 * (rh * .8) ** 2)); }
+        else if (tl.type === 'line') {
+          const st = (w - PAD * 2) / (n - 1), by = h - PAD - tl.v[i] * (h - PAD * 2 - 4);
+          tg = Math.exp(-((lx - (PAD + i * st)) ** 2) / (2 * (st * 1.7) ** 2)) * cl((ly - by) / 45, -1, 1);
+        } else if (tl.type === 'donut') tg = i === hov ? 1 : 0;
+        else if (tl.type === 'kpi') { const st = (w - PAD * 2) / (n - 1); tg = Math.exp(-((lx - (PAD + i * st)) ** 2) / (2 * (st * 1.2) ** 2)); }
+      }
+      tl.ht[i] = tg; tl.hs[i] += (tg - tl.hs[i]) * (1 - Math.exp(-dt * 11));
+    }
+    tl.kmul += ((ins ? .35 + 1.4 * cl(lx / w, 0, 1) : 1) - tl.kmul) * (1 - Math.exp(-dt * 8));
+    tl.rot += dt * (.1 + 2.4 * tl.pin);
+  }
+
+  function draw(tl) {
+    const { x, y, w, h, n, v, hs, pin } = tl, k = 1 + .05 * pin + .04 * tl.kick, hot = Math.max(tl.p * .6, pin);
+    cx.save(); cx.translate(x + w / 2, y + h / 2); cx.scale(k, k); cx.translate(-w / 2, -h / 2);
+    cx.globalAlpha = .45 + .55 * Math.min(1, tl.p + pin * .5 + tl.kick);
+    cx.fillStyle = '#151c2f'; cx.strokeStyle = mix(LINE, GOLD, hot); cx.lineWidth = 1;
+    cx.beginPath(); cx.roundRect(0, 0, w, h, 10); cx.fill(); cx.stroke();
+    cx.textAlign = 'center'; cx.textBaseline = 'alphabetic';
+    const breathe = i => .93 + .07 * Math.sin(t * 1.8 + tl.ph + i * .8);
+
+    if (tl.type === 'bars') {
+      const bw = (w - PAD * 2) / n, mh = h - PAD * 2 - 14;
+      for (let i = 0; i < n; i++) {
+        const b = v[i] * breathe(i) * (1 - .6 * pin * (1 - hs[i])), val = b + (1 - b) * hs[i] * .97, bh = Math.max(3, val * mh);
+        cx.fillStyle = mix(SLATE, GOLD, cl(hs[i] * 1.1 + tl.p * .25, 0, 1));
+        cx.beginPath(); cx.roundRect(PAD + i * bw + bw * .16, h - PAD - bh, bw * .68, bh, 3); cx.fill();
+        if (hs[i] > .6) { cx.fillStyle = mix(FG, GOLD, 1); cx.font = '600 11px "Hanken Grotesk",sans-serif'; cx.fillText(Math.round(val * 100), PAD + i * bw + bw / 2, h - PAD - bh - 4); }
+      }
+    } else if (tl.type === 'hbars') {
+      const rh = (h - PAD * 2) / n;
+      for (let i = 0; i < n; i++) {
+        const b = v[i] * breathe(i) * (1 - .6 * pin * (1 - hs[i])), val = b + (1 - b) * hs[i] * .97;
+        cx.fillStyle = mix(SLATE, GOLD, cl(hs[i] * 1.1 + tl.p * .25, 0, 1));
+        cx.beginPath(); cx.roundRect(PAD, PAD + i * rh + 4, Math.max(6, val * (w - PAD * 2 - 26)), rh - 8, 4); cx.fill();
+        if (hs[i] > .6) { cx.fillStyle = mix(FG, GOLD, 1); cx.font = '600 11px "Hanken Grotesk",sans-serif'; cx.textAlign = 'left'; cx.fillText(Math.round(val * 100), PAD + val * (w - PAD * 2 - 26) + 6, PAD + i * rh + rh / 2 + 4); cx.textAlign = 'center'; }
+      }
+    } else if (tl.type === 'line') {
+      const st = (w - PAD * 2) / (n - 1), ys = [];
+      for (let i = 0; i < n; i++) ys.push(h - PAD - cl(v[i] * breathe(i) + .55 * hs[i], .04, 1.05) * (h - PAD * 2 - 4));
+      cx.beginPath(); cx.moveTo(PAD, ys[0]);
+      for (let i = 1; i < n; i++) { const mxp = PAD + (i - .5) * st; cx.quadraticCurveTo(PAD + (i - 1) * st, ys[i - 1], mxp, (ys[i - 1] + ys[i]) / 2); }
+      cx.lineTo(PAD + (n - 1) * st, ys[n - 1]);
+      cx.lineJoin = 'round'; cx.lineWidth = 2 + hot * 1.5; cx.strokeStyle = mix(SLATE, GOLD, cl(hot * 1.4, 0, 1)); cx.stroke();
+      cx.lineTo(w - PAD, h - PAD); cx.lineTo(PAD, h - PAD); cx.closePath(); cx.fillStyle = `rgba(242,200,17,${.04 + .12 * hot})`; cx.fill();
+      for (let i = 0; i < n; i++) { const a = Math.abs(hs[i]); if (a > .15) { cx.fillStyle = mix(FG, GOLD, 1); cx.beginPath(); cx.arc(PAD + i * st, ys[i], 2 + 3 * a, 0, TAU); cx.fill(); } }
+    } else if (tl.type === 'donut') {
+      const vv = v.map((q, i) => q * (1 + 1.4 * hs[i])), sum = vv.reduce((s, q) => s + q, 0), r = Math.min(w, h) / 2 - 22;
+      let a = tl.rot, top = 0;
+      for (let i = 0; i < n; i++) {
+        const seg = vv[i] / sum * TAU; if (hs[i] > hs[top]) top = i;
+        cx.beginPath(); cx.arc(w / 2, h / 2, r, a, a + Math.max(.02, seg - .07));
+        cx.lineWidth = 9 + 10 * hs[i]; cx.strokeStyle = mix(PAL[i % 5], GOLD, hs[i] * .8); cx.stroke(); a += seg;
+      }
+      cx.fillStyle = mix(FG, GOLD, pin); cx.font = '600 17px "Hanken Grotesk",sans-serif'; cx.textBaseline = 'middle';
+      cx.fillText(Math.round(vv[top] / sum * 100) + '%', w / 2, h / 2);
+    } else {
+      cx.textAlign = 'left'; cx.fillStyle = '#8d98b0'; cx.font = '13px "Hanken Grotesk",sans-serif'; cx.fillText(tl.lab, PAD, 26);
+      cx.fillStyle = mix(FG, GOLD, hot); cx.font = `800 ${28 + 6 * pin}px "Bricolage Grotesque",sans-serif`; cx.fillText(tl.fmt(tl.kt), PAD, 62 + 3 * pin);
+      const st = (w - PAD * 2) / (n - 1); cx.beginPath();
+      for (let i = 0; i < n; i++) { const yv = h - PAD - cl(v[i] * breathe(i) + .45 * hs[i], .05, 1) * (h - 92); i ? cx.lineTo(PAD + i * st, yv) : cx.moveTo(PAD, yv); }
+      cx.lineWidth = 2; cx.strokeStyle = mix(SLATE, GOLD, cl(hot * 1.4, 0, 1)); cx.stroke();
+    }
+    cx.restore();
+  }
+
+  function frame(now) {
+    requestAnimationFrame(frame);
+    if (!vis) { last = now; return; }
+    const dt = Math.min(.05, (now - last) / 1000); last = now; if (!calm) t += dt;
+    cx.clearRect(0, 0, W, H);
+    for (const tl of tiles) {
+      const d = Math.hypot(mx - (tl.x + tl.w / 2), my - (tl.y + tl.h / 2));
+      tl.p += (Math.max(0, 1 - d / 320) - tl.p) * (1 - Math.exp(-dt * 8));
+      tl.kick = Math.max(0, tl.kick - dt * 2.2);
+      if (tl.kickAt && t >= tl.kickAt) { tl.kickAt = 0; tl.kick = 1; tl.tv = tl.tv.map(() => rnd(.25, .95)); tl.kv = rnd(900, 9000); }
+      tl.tick -= dt;
+      if (tl.tick <= 0 && !calm) { tl.tick = rnd(1.5, 3); tl.tv[R() * tl.n | 0] = rnd(.25, .95); tl.kv = cl(tl.kv * (1 + rnd(-.08, .12)), 900, 9000); }
+      for (let i = 0; i < tl.n; i++) tl.v[i] += (tl.tv[i] - tl.v[i]) * (1 - Math.exp(-dt * 2.5));
+      hover(tl, dt);
+      tl.kt += (tl.kv * tl.kmul - tl.kt) * (1 - Math.exp(-dt * 7));
+      draw(tl);
+    }
+  }
+  const rel = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  sec.addEventListener('pointermove', e => [mx, my] = rel(e));
+  sec.addEventListener('pointerleave', () => { mx = my = -999; });
+  sec.addEventListener('click', e => {
+    const [a, b] = rel(e);
+    tiles.forEach(tl => { tl.kickAt = calm ? t : t + Math.hypot(a - tl.x - tl.w / 2, b - tl.y - tl.h / 2) / 1100; });
+  });
+  addEventListener('resize', size); size(); requestAnimationFrame(frame);
+  new IntersectionObserver(es => vis = es[0].isIntersecting).observe(sec);
+})();
+</script>
+
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<script>
+/* =====================================================================
+   6. CONFIG — fill these in once you've done the setup steps in SETUP.md
+   ===================================================================== */
+const APPS_SCRIPT_URL = "PASTE_YOUR_APPS_SCRIPT_WEB_APP_URL_HERE";
+const GOOGLE_CLIENT_ID = "PASTE_YOUR_GOOGLE_CLIENT_ID_HERE";
+const ADMIN_EMAIL = "marwan.joudeh.mj@gmail.com";
+const READY = APPS_SCRIPT_URL.startsWith("http");
+
+/* =====================================================================
+   7. Load saved content (if any) and overlay it on the defaults, before
+      anything else renders text from PROJECTS / the hero.
+   ===================================================================== */
+async function loadContent() {
+  if (!READY) return;
+  try {
+    const r = await fetch(APPS_SCRIPT_URL + "?action=content", { cache: "no-store" });
+    const data = await r.json();
+    document.querySelectorAll("[data-key]").forEach(el => {
+      if (data[el.dataset.key] !== undefined) el.textContent = data[el.dataset.key];
+    });
+  } catch (e) { /* Apps Script not reachable yet — defaults stay as-is */ }
+}
+loadContent();
+
+/* =====================================================================
+   8. Anonymous visit logging — no name, no device name, no exact location.
+      Just: network/organization, approximate city, device type, browser,
+      referrer, total time on page, and time spent per section.
+   ===================================================================== */
+(() => {
+  if (!READY) return;
+
+  let vid = localStorage.getItem("mj_vid"), isNew = false;
+  if (!vid) { vid = (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2)); localStorage.setItem("mj_vid", vid); isNew = true; }
+
+  const ua = navigator.userAgent;
+  const device = /Mobi|Android|iPhone|iPad/.test(ua) ? "Mobile" : "Desktop";
+  const browser = /Edg\//.test(ua) ? "Edge" : /Chrome\//.test(ua) ? "Chrome" : /Firefox\//.test(ua) ? "Firefox" :
+                  /Safari\//.test(ua) && !/Chrome/.test(ua) ? "Safari" : "Other";
+
+  const start = performance.now();
+  const secTimes = {}, secStart = {};
+  document.querySelectorAll("[data-sec-id]").forEach(el => (secTimes[el.dataset.secId] = 0));
+  const secIo = new IntersectionObserver(entries => {
+    const now = performance.now();
+    entries.forEach(en => {
+      const id = en.target.dataset.secId;
+      if (en.isIntersecting && document.visibilityState === "visible") secStart[id] = now;
+      else if (secStart[id]) { secTimes[id] += (now - secStart[id]) / 1000; secStart[id] = null; }
+    });
+  }, { threshold: 0.4 });
+  document.querySelectorAll("[data-sec-id]").forEach(el => secIo.observe(el));
+  document.addEventListener("visibilitychange", () => {
+    const now = performance.now();
+    if (document.visibilityState === "hidden") {
+      Object.keys(secStart).forEach(id => { if (secStart[id]) { secTimes[id] += (now - secStart[id]) / 1000; secStart[id] = null; } });
+    }
+  });
+
+  function send(geo) {
+    const now = performance.now();
+    Object.keys(secStart).forEach(id => { if (secStart[id]) secTimes[id] += (now - secStart[id]) / 1000; });
+    const payload = {
+      action: "log", visitor_id: vid, new_visitor: isNew,
+      org: (geo && (geo.org || geo.company)) || "unknown",
+      city: (geo && geo.city) || "", country: (geo && geo.country_name) || "",
+      device, browser, referrer: document.referrer || "direct",
+      session_seconds: Math.round((now - start) / 1000),
+      sections: Object.fromEntries(Object.entries(secTimes).map(([k, v]) => [k, Math.round(v)]))
+    };
+    const blob = new Blob([JSON.stringify(payload)], { type: "text/plain;charset=UTF-8" });
+    navigator.sendBeacon(APPS_SCRIPT_URL, blob);
+  }
+
+  let geoData = null;
+  fetch("https://ipapi.co/json/").then(r => r.json()).then(g => (geoData = g)).catch(() => {});
+  addEventListener("pagehide", () => send(geoData), { once: true });
+})();
+
+/* =====================================================================
+   9. Admin: sign in with the owner's Google account to edit text inline.
+      Authorization is re-checked on the server for every save — a
+      visitor cannot grant themselves access from the browser console.
+   ===================================================================== */
+(() => {
+  if (!READY) return;
+  const dock = document.getElementById("admin-dock");
+  dock.innerHTML = `
+    <button class="admin-toggle" id="admBtn">Admin</button>
+    <div class="admin-panel" id="admPanel">
+      <div id="admSignin"></div>
+      <div class="admin-row" id="admWho" style="display:none"></div>
+      <button class="admin-save" id="admSave" style="display:none">Save changes</button>
+      <div class="admin-status" id="admStatus"></div>
+    </div>`;
+  const panel = document.getElementById("admPanel"), who = document.getElementById("admWho"),
+        saveBtn = document.getElementById("admSave"), status = document.getElementById("admStatus");
+  let idToken = null;
+
+  document.getElementById("admBtn").onclick = () => panel.classList.toggle("open");
+
+  window.onGoogleCred = (resp) => {
+    idToken = resp.credential;
+    const payload = JSON.parse(atob(resp.credential.split(".")[1]));
+    if (payload.email !== ADMIN_EMAIL) {
+      status.textContent = "Signed in, but this isn't the admin account.";
+      return;
+    }
+    who.style.display = "block"; who.textContent = "Signed in as " + payload.email;
+    saveBtn.style.display = "block";
+    document.body.classList.add("edit-mode");
+  };
+
+  if (GOOGLE_CLIENT_ID.includes(".apps.googleusercontent.com")) {
+    google.accounts.id.initialize({ client_id: GOOGLE_CLIENT_ID, callback: window.onGoogleCred });
+    google.accounts.id.renderButton(document.getElementById("admSignin"), { theme: "outline", size: "medium", text: "signin" });
+  }
+
+  saveBtn.onclick = async () => {
+    if (!idToken) return;
+    saveBtn.disabled = true; status.textContent = "Saving…";
+    const edits = [...document.querySelectorAll("[data-key]")];
+    let okCount = 0;
+    for (const el of edits) {
+      try {
+        const r = await fetch(APPS_SCRIPT_URL, {
+          method: "POST",
+          body: JSON.stringify({ action: "save_content", id_token: idToken, key: el.dataset.key, value: el.textContent.trim() })
+        });
+        const j = await r.json();
+        if (j.ok) okCount++;
+      } catch (e) {}
+    }
+    status.textContent = okCount === edits.length ? "Saved." : `Saved ${okCount}/${edits.length}. Some edits may need a retry.`;
+    saveBtn.disabled = false;
+  };
+
+  // make saved text fields editable once signed in
+  document.addEventListener("input", () => {}, true);
+  new MutationObserver(() => {
+    if (document.body.classList.contains("edit-mode")) {
+      document.querySelectorAll("[data-key]").forEach(el => el.setAttribute("contenteditable", "true"));
+    }
+  }).observe(document.body, { attributes: true, attributeFilter: ["class"] });
 })();
 </script>
 </body>
